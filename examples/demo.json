@@ -1,0 +1,13 @@
+{
+  "title": "订单服务故障分析",
+  "input_timezone": "+08:00",
+  "timezone": "+08:00",
+  "thresholds": {"min_requests": 20, "error_pct": 5, "p95_ms": 1000},
+  "sources": [
+    {"kind": "nginx", "file": "../output/demo-input/access.log"},
+    {"kind": "json", "file": "../output/demo-input/app.jsonl",
+     "fields": {"time": "ts", "request_id": "context.rid", "trace_id": "context.tid"}},
+    {"kind": "text", "file": "../output/demo-input/app.log"},
+    {"kind": "mysql", "file": "../output/demo-input/mysql-slow.log", "input_timezone": "UTC"}
+  ]
+}

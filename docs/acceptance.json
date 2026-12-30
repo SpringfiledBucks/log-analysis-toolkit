@@ -1,0 +1,85 @@
+{
+  "result": "PASS",
+  "synthetic": true,
+  "command": "python demo.py --screenshots",
+  "finished_utc": "2026-12-30T05:31:40+00:00",
+  "python": "3.14.3",
+  "platform": "Windows",
+  "elapsed_seconds": 3.445,
+  "tests_passed": 22,
+  "fixture_truth": {
+    "requests": 7200,
+    "errors": 142,
+    "timeouts": 134,
+    "slow_queries": 168,
+    "duplicates": 23,
+    "invalid": 4
+  },
+  "summary": {
+    "requests": 7200,
+    "errors": 142,
+    "timeouts": 134,
+    "error_pct": 1.9722,
+    "duration_samples": 7200,
+    "p50_ms": 96.0,
+    "p95_ms": 489.0,
+    "p99_ms": 2920.0,
+    "slow_queries": 168,
+    "linked_slow": 168,
+    "errors_with_slow": 135,
+    "with_app": 7054,
+    "alert_minutes": 6,
+    "reviews": 245,
+    "duplicates": 23,
+    "invalid": 4,
+    "missing_id": 71
+  },
+  "csv_records": {
+    "requests": 7200,
+    "windows": 60,
+    "impact": 4,
+    "sources": 4,
+    "review": 245,
+    "summary": 1,
+    "evidence": 14422
+  },
+  "sample_request": "r003275",
+  "locations": [
+    {
+      "file": "access.log",
+      "line": 690
+    },
+    {
+      "file": "app.log",
+      "line": 219
+    },
+    {
+      "file": "mysql-slow.log",
+      "line": 379
+    }
+  ],
+  "browser": {
+    "chromium": "151.0.7922.34",
+    "screenshots": [
+      {
+        "name": "overview.png",
+        "width": 2880,
+        "height": 2136
+      },
+      {
+        "name": "evidence.png",
+        "width": 2880,
+        "height": 1800
+      }
+    ],
+    "checked": [
+      "offline",
+      "overview",
+      "detail",
+      "paging",
+      "trace_id",
+      "unmatched",
+      "mobile width 390"
+    ]
+  }
+}

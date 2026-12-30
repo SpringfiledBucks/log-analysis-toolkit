@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "log-analysis-toolkit"
+version = "1.0.0"
+description = "Offline, evidence-based incident reports for Nginx, application and MySQL logs"
+requires-python = ">=3.11"
+
+[project.scripts]
+log-analysis = "logtool.cli:main"
+
+[tool.setuptools]
+packages = ["logtool"]
+
+[tool.setuptools.package-data]
+logtool = ["*.html", "*.js", "*.css"]

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>离线日志分析</title>
+<style>{{style.css}}</style>
+</head>
+<body>
+<header><div class="frame bar">
+<div class="brand"><svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#55d6c0"/><path d="M5 18h6l3-9 6 16 3-10 2 3h4" fill="none" stroke="#102f3e" stroke-width="2.6" stroke-linejoin="round"/></svg>日志分析工作台</div>
+<nav><button data-tab="overview">故障总览</button><button data-tab="evidence">请求证据</button><button data-tab="quality">数据质量</button></nav>
+<div id="mode"></div>
+</div></header>
+<main class="frame">
+<noscript>请启用本地 JavaScript 查看报告，或直接查看同目录 CSV 文件。</noscript>
+<section id="overview"></section>
+<section id="evidence" hidden>
+<div class="title"><h1>逐请求证据</h1><span id="sort"></span></div>
+<div class="split">
+<article class="list">
+<div class="tools"><input id="search" aria-label="检索请求" placeholder="搜索请求 ID、追踪 ID 或路径"><select id="filter" aria-label="筛选请求"><option value="errors">5xx 错误</option><option value="all">全部请求</option><option value="timeout">504 超时</option><option value="check">入口待核</option><option value="slow">关联慢查询</option></select></div>
+<div id="rows"></div><div class="pager" id="paging"></div>
+</article>
+<article id="detail"></article>
+</div>
+</section>
+<section id="quality" hidden>
+<div class="title"><h1>数据质量与待核原因</h1><span>每条记录按文件及起始行定位</span></div>
+<article id="sources"></article>
+<article class="review"><div class="tools"><h2>待核与排除明细</h2><input id="reason" aria-label="检索待核项" placeholder="搜索原因、文件或 ID"></div>
+<div id="issues"></div><div id="qpage" class="pager"></div></article>
+</section>
+<footer>LOG ANALYSIS TOOLKIT &nbsp; / &nbsp; 离线报告 &nbsp; · &nbsp; 仅按明确标识关联，未按时间推断关联或根因</footer>
+</main>
+<script id="data" type="application/json">{{data}}</script>
+<script>{{view.js}}</script>
+</body></html>
