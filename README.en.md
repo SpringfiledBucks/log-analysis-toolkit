@@ -2,13 +2,11 @@
 
 [简体中文](README.md)
 
-An offline Python tool for investigating service failures across Nginx access logs, application logs and MySQL slow-query logs. It links records by explicit request or trace identifiers and produces a searchable HTML report, CSV evidence and structured JSON.
-
-Use it to answer three practical questions: **when did failures begin, which endpoints were affected, and what evidence exists for individual failed requests?**
+An offline, request-oriented log analyzer written in Python. It correlates Nginx access logs with application events and MySQL slow-query records, then generates an incident timeline, endpoint-level metrics and traceable request evidence.
 
 ## Quick start
 
-Requirements: Python 3.11 or later. The core demo uses only Python's standard library; no database server, network service or third-party Python package is required.
+Python 3.11+. The core implementation uses only the standard library.
 
 ```bash
 git clone https://github.com/SpringfiledBucks/log-analysis-toolkit.git
@@ -16,72 +14,45 @@ cd log-analysis-toolkit
 python demo.py
 ```
 
-The command runs the test suite, generates four synthetic log files in `output/demo-input/`, and writes the report to `output/report/`. A successful run prints `PASS` and saves a verification receipt at `output/receipt.json`. It replaces the demo's generated files on subsequent runs.
+The demo generates synthetic logs and runs the tests. Open `output/report/report.html` to inspect the report (currently in Chinese). The run also writes a verification receipt at `output/receipt.json`.
 
-Open `output/report/report.html` in a browser with local JavaScript enabled. The current report interface and screenshots are in Chinese; the CSV and JSON exports can be inspected independently.
-
-## Demonstration: checkout service incident
-
-The included dataset is synthetic and contains 7,200 access requests. The checked run produced the following results.
-
-| Metric | Result |
-| --- | ---: |
-| HTTP requests | 7,200 |
-| HTTP 5xx responses | 142 (1.97%) |
-| HTTP 504 responses | 134 |
-| 5xx responses on `/api/checkout` | 138 |
-| Peak error rate in a single minute | 30% at 10:27 (UTC+8) |
-| Alert minutes | 6 |
-| Automated tests | 22 passed |
-
-![Incident overview showing error and latency trends, affected paths and alert criteria](portfolio/overview.png)
-
-The report narrows the investigation to the affected time window (10:25 through 10:30, inclusive) and the checkout endpoint. In the per-request view, example request `r003275` returned HTTP 504 after 4,800 ms. It has a linked application ERROR and a MySQL slow query lasting 4,500 ms. All three records have source file and line references.
-
-![Request-level evidence, source references and association details](portfolio/evidence.png)
-
-The two durations may overlap. The report provides evidence for further investigation, not a definitive root-cause diagnosis based on timing alone.
-
-For a second example, search for trace `t000103` in the request table to inspect a trace-only match. Search for `orphan01` in the data-quality view to confirm that an unmatched event was not assigned to a nearby request.
-
-## Analyze your own files
-
-First run the demo, then replay the generated logs without regenerating the input:
+To work with other logs, adapt the [JSON configuration](examples/demo.json). Replay the generated demo data without regenerating it:
 
 ```bash
 python -m logtool examples/demo.json -o output/replay
 ```
 
-For other logs, copy [the example configuration](examples/demo.json), set each source's file path and format, and update custom field mappings and time zones as needed. Paths are resolved relative to the configuration file. At least one Nginx access-log source is required.
+## Architecture
 
-| Source | Supported input |
-| --- | --- |
-| Nginx | Common/Combined access logs, optionally with request duration and ID fields |
-| Application JSON | One JSON object per line; configurable field names and nested paths |
-| Application text | Timestamped key-value records |
-| MySQL | Slow-query blocks with ISO timestamps, query duration and optional request/trace IDs in comments |
+```text
+JSON config ──► parsers ──► analysis ──► export
+                   │           │            ├── HTML
+           normalized events   │            ├── JSON
+                     request/trace indexes  └── CSV
+```
 
-Records are linked directly to access requests using a unique identifier match. Missing, ambiguous or conflicting identifiers are listed for review rather than matched by timestamp proximity. The tool also reports malformed and duplicate records. For detailed format, mapping and alert settings, see the [Chinese reference](README.md#格式与映射).
+- [`parsers.py`](logtool/parsers.py) parses Nginx Common/Combined, JSON Lines, application text and MySQL slow-query records. It normalizes timestamps, field names and duration units while retaining source file and line references.
+- [`analysis.py`](logtool/analysis.py) indexes access requests by `request_id` and `trace_id`. A match must be unique and consistent across known identifiers. Duplicate, missing and unmatched records go into a separate quality report; downstream event counts do not change access-request metrics.
+- [`config.py`](logtool/config.py) validates sources, field mappings, time zones and thresholds. Source-specific fields can be mapped without changing the parsers.
+- [`export.py`](logtool/export.py) produces JSON, CSV and a standalone HTML report from one analysis result. Data, styling and JavaScript are embedded; no backend is needed to inspect the report.
 
-Always use a separate output directory. Exit code `0` means the run completed; `1` indicates one or more unavailable or unusable input sources (available results are still retained); `2` indicates a configuration, argument or output error.
+Correlation does not fall back to timestamp proximity. HTTP error rates use valid access entries as the denominator; latency percentiles use nearest rank over valid duration samples. Minute buckets are based on absolute time, so a repeated local minute at a daylight-saving transition remains distinct.
 
-## Outputs
+## Example
 
-- `report.html` and `report.json`: interactive incident report and structured data.
-- `summary.csv`, `windows.csv`, `impact.csv`: overall metrics, minute-level alerts and affected endpoints.
-- `requests.csv`, `evidence.csv`: one row per valid access request and associated source evidence, with source-line references.
-- `sources.csv`, `review.csv`: input quality, unmatched records and exclusions.
+The synthetic checkout incident includes 7,200 requests and 142 HTTP 5xx responses (1.97%). Of those errors, 138 affect the checkout endpoint; the highest one-minute error rate is 30%.
 
-The report can be opened locally without an internet connection. It omits raw log lines, SQL bodies, URL query strings and absolute source file paths, but may still contain paths, filenames and identifiers. Inspect exports before sharing; the public demonstration uses only synthetic data.
+![Incident overview showing request failures, affected endpoints and alert intervals](portfolio/overview.png)
 
-## Verification and limits
+See the [request-level evidence view](portfolio/evidence.png) for related access, application and slow-query records, with matching identifiers and source-line references.
 
-Run the automated tests separately:
+## Tests and documentation
 
 ```bash
 python -m unittest discover -v
 ```
 
-The [recorded acceptance results](docs/acceptance.json) contain the input ground truth, test count, output row counts and screenshot checks. The [synthetic dataset notes](portfolio/SYNTHETIC.md) explain the sample. Screenshots in this repository were captured from the generated report.
+The [acceptance record](docs/acceptance.json) reports 22 passing automated tests. The current implementation builds indexes in memory and embeds request details in the HTML report. It has been validated against the included synthetic dataset; large production log workloads have not been benchmarked.
 
-The implementation builds indexes in memory and embeds request details in one HTML file. Validation currently covers the included 7,200-request dataset, not large production logs or live monitoring. The tool does not determine root cause automatically.
+- [User guide](docs/usage.en.md): supported formats, field mappings, time zones, thresholds, exports and error handling.
+- [Synthetic dataset notes (Chinese)](portfolio/SYNTHETIC.md)
